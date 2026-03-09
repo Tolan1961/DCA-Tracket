@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌈 Crypto DCA Tracker</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Exo+2:wght@300;400;600&family=Roboto+Mono:wght@300;400;500&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <!-- Chart.js with date adapter -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+<!-- ═══ TOP NAVIGATION ═══════════════════════════════════════════════════ -->
+<nav class="top-nav">
+  <div class="nav-left">
+    <h1 class="app-title">🌈 CRYPTO DCA TRACKER</h1>
+  </div>
+
+  <div class="nav-center">
+    <button class="nav-tab active" data-tab="dashboard">DASHBOARD</button>
+    <button class="nav-tab" data-tab="transactions">TRANSACTIONS</button>
+    <button class="nav-tab" data-tab="dca-schedules">DCA SCHEDULES</button>
+  </div>
+
+  <div class="nav-right">
+    <div class="portfolio-selector-wrap">
+      <span class="portfolio-dot" id="portfolio-color-dot"></span>
+      <select id="portfolio-selector" class="portfolio-dropdown"></select>
+    </div>
+    <button id="add-portfolio-btn" class="icon-btn" title="Add Portfolio">+</button>
+  </div>
+</nav>
+
+<!-- ═══ TABS ══════════════════════════════════════════════════════════════ -->
+
+<!-- ─── DASHBOARD TAB ──────────────────────────────────────────────────── -->
+<div id="tab-dashboard" class="tab-content active">
+
+  <!-- Stat Cards -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">PORTFOLIO VALUE</div>
+      <div class="stat-value" id="stat-value">$0.00</div>
+      <div class="stat-sub" id="stat-value-change">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL INVESTED</div>
+      <div class="stat-value cyan" id="stat-invested">$0.00</div>
+      <div class="stat-sub" id="stat-txn-count">0 transactions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL P/L</div>
+      <div class="stat-value" id="stat-pl">$0.00</div>
+      <div class="stat-sub" id="stat-pl-pct">0.00%</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">COINS HELD</div>
+      <div class="stat-value cyan" id="stat-coins">0</div>
+      <div class="stat-sub" id="stat-last-updated">—</div>
+    </div>
+  </div>
+
+  <!-- Portfolio Growth Chart -->
+  <div class="card chart-card">
+    <div class="card-header">
+      <h2 class="section-title">PORTFOLIO GROWTH</h2>
+      <div class="period-filters">
+        <button class="period-btn" data-period="7D">7D</button>
+        <button class="period-btn" data-period="30D">30D</button>
+        <button class="period-btn" data-period="3M">3M</button>
+        <button class="period-btn" data-period="6M">6M</button>
+        <button class="period-btn" data-period="1Y">1Y</button>
+        <button class="period-btn active" data-period="ALL">ALL</button>
+      </div>
+    </div>
+    <div class="chart-container" style="height:400px;">
+      <canvas id="growth-chart"></canvas>
+    </div>
+    <div class="chart-stats-panel" id="growth-stats-panel">
+      <div class="chart-stat"><span class="cs-label">Starting Value</span><span class="cs-val" id="cs-start">$0</span></div>
+      <div class="chart-stat"><span class="cs-label">Current Value</span><span class="cs-val green" id="cs-current">$0</span></div>
+      <div class="chart-stat"><span class="cs-label">Total Profit</span><span class="cs-val" id="cs-profit">$0</span></div>
+      <div class="chart-stat"><span class="cs-label">ROI</span><span class="cs-val" id="cs-roi">0%</span></div>
+      <div class="chart-stat"><span class="cs-label">Total Invested</span><span class="cs-val cyan" id="cs-invested">$0</span></div>
+      <div class="chart-stat"><span class="cs-label">Peak Value</span><span class="cs-val" id="cs-peak">$0</span></div>
+    </div>
+  </div>
+
+  <!-- Holdings Table -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="section-title">HOLDINGS</h2>
+      <div class="price-update-info">
+        <span class="pulse-dot"></span>
+        <span id="price-update-time">Updating…</span>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="holdings-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="sortable" data-col="coin">COIN</th>
+            <th class="sortable" data-col="amount">AMOUNT</th>
+            <th class="sortable" data-col="avg_buy_price">AVG BUY</th>
+            <th class="sortable" data-col="current_price">CURRENT</th>
+            <th class="sortable" data-col="current_value">VALUE</th>
+            <th class="sortable" data-col="pl">P/L</th>
+            <th class="sortable" data-col="pl_pct">P/L %</th>
+            <th class="sortable" data-col="change_24h">24H</th>
+          </tr>
+        </thead>
+        <tbody id="holdings-tbody">
+          <tr><td colspan="9" class="empty-state">No holdings yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Allocation + This Week -->
+  <div class="two-col-grid">
+
+    <!-- Coin Allocation Donut -->
+    <div class="card">
+      <h2 class="section-title" id="allocation-title">COIN ALLOCATION</h2>
+      <div class="donut-wrap">
+        <canvas id="allocation-chart" width="340" height="340"></canvas>
+      </div>
+      <div id="allocation-legend" class="allocation-legend"></div>
+    </div>
+
+    <!-- This Week's DCA Purchases -->
+    <div class="card">
+      <h2 class="section-title">THIS WEEK'S DCA PURCHASES</h2>
+      <div id="this-week-list" class="this-week-list">
+        <div class="empty-state">No DCA schedules active</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ─── TRANSACTIONS TAB ───────────────────────────────────────────────── -->
+<div id="tab-transactions" class="tab-content">
+
+  <!-- Summary Stats -->
+  <div class="stats-bar mini">
+    <div class="stat-card">
+      <div class="stat-label">TOTAL TRANSACTIONS</div>
+      <div class="stat-value cyan" id="txn-count">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">TOTAL INVESTED</div>
+      <div class="stat-value" id="txn-total-invested">$0.00</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">AVG PURCHASE SIZE</div>
+      <div class="stat-value cyan" id="txn-avg-size">$0.00</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">MOST PURCHASED</div>
+      <div class="stat-value" id="txn-top-coin">—</div>
+    </div>
+  </div>
+
+  <!-- Add Transaction Form -->
+  <div class="card">
+    <h2 class="section-title">ADD TRANSACTION</h2>
+    <form id="add-txn-form" class="form-grid">
+      <div class="form-group">
+        <label>Portfolio</label>
+        <select id="txn-portfolio" class="form-control" required>
+          <option value="">Select portfolio…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Coin</label>
+        <select id="txn-coin" class="form-control" required>
+          <option value="">Select coin…</option>
+          <option>BTC</option><option>ETH</option><option>XRP</option>
+          <option>SOL</option><option>ADA</option><option>ALGO</option>
+          <option>FLR</option><option>AAVE</option><option>UNI</option>
+          <option>LINK</option><option>XLM</option><option>ONDO</option>
+          <option>DOT</option><option>AVAX</option><option>MATIC</option>
+          <option>LTC</option><option>BCH</option><option>ATOM</option>
+          <option>NEAR</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount (coins)</label>
+        <input type="number" id="txn-amount" class="form-control" step="any" min="0" placeholder="0.00" required />
+      </div>
+      <div class="form-group">
+        <label>Price at Purchase ($)</label>
+        <input type="number" id="txn-price" class="form-control" step="any" min="0" placeholder="0.00" required />
+      </div>
+      <div class="form-group">
+        <label>Total Cost ($)</label>
+        <input type="number" id="txn-total-cost" class="form-control" step="any" min="0" placeholder="Auto-calculated" />
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="txn-date" class="form-control" required />
+      </div>
+      <div class="form-group full-width">
+        <label>Notes (optional)</label>
+        <input type="text" id="txn-notes" class="form-control" placeholder="Optional notes…" />
+      </div>
+      <div class="form-group full-width">
+        <button type="submit" class="btn-primary">+ ADD TRANSACTION</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Filters + Export -->
+  <div class="card">
+    <div class="filter-bar">
+      <select id="filter-portfolio" class="form-control sm">
+        <option value="">All Portfolios</option>
+      </select>
+      <select id="filter-coin" class="form-control sm">
+        <option value="">All Coins</option>
+        <option>BTC</option><option>ETH</option><option>XRP</option>
+        <option>SOL</option><option>ADA</option><option>ALGO</option>
+        <option>FLR</option><option>AAVE</option><option>UNI</option>
+        <option>LINK</option><option>XLM</option><option>ONDO</option>
+      </select>
+      <input type="date" id="filter-from" class="form-control sm" placeholder="From" />
+      <input type="date" id="filter-to" class="form-control sm" placeholder="To" />
+      <button class="btn-secondary" id="apply-filters-btn">FILTER</button>
+      <button class="btn-secondary" id="reset-filters-btn">RESET</button>
+      <button class="btn-secondary" id="export-csv-btn">⬇ CSV</button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="txn-table">
+        <thead>
+          <tr>
+            <th>DATE</th>
+            <th>PORTFOLIO</th>
+            <th>COIN</th>
+            <th>AMOUNT</th>
+            <th>PRICE</th>
+            <th>COST</th>
+            <th>CURRENT VALUE</th>
+            <th>P/L</th>
+            <th>NOTES</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody id="txn-tbody">
+          <tr><td colspan="10" class="empty-state">No transactions yet. Add one above!</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" id="txn-pagination"></div>
+  </div>
+</div>
+
+<!-- ─── DCA SCHEDULES TAB ──────────────────────────────────────────────── -->
+<div id="tab-dca-schedules" class="tab-content">
+
+  <!-- Active Schedules -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="section-title">ACTIVE DCA SCHEDULES</h2>
+      <button class="btn-secondary" id="auto-link-btn">⚡ AUTO-LINK TRANSACTIONS</button>
+    </div>
+    <div id="schedules-grid" class="schedules-grid">
+      <div class="empty-state">No DCA schedules yet. Create one below!</div>
+    </div>
+  </div>
+
+  <!-- Add Schedule Form -->
+  <div class="card">
+    <h2 class="section-title">ADD DCA SCHEDULE</h2>
+    <form id="add-schedule-form" class="form-grid">
+      <div class="form-group">
+        <label>Portfolio</label>
+        <select id="sched-portfolio" class="form-control" required>
+          <option value="">Select portfolio…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Coin</label>
+        <select id="sched-coin" class="form-control" required>
+          <option value="">Select coin…</option>
+          <option>BTC</option><option>ETH</option><option>XRP</option>
+          <option>SOL</option><option>ADA</option><option>ALGO</option>
+          <option>FLR</option><option>AAVE</option><option>UNI</option>
+          <option>LINK</option><option>XLM</option><option>ONDO</option>
+          <option>DOT</option><option>AVAX</option><option>MATIC</option>
+          <option>LTC</option><option>BCH</option><option>ATOM</option>
+          <option>NEAR</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount per Purchase ($)</label>
+        <input type="number" id="sched-amount" class="form-control" step="any" min="0" placeholder="100" required />
+      </div>
+      <div class="form-group">
+        <label>Frequency</label>
+        <select id="sched-frequency" class="form-control" required>
+          <option value="">Select frequency…</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Biweekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Start Date</label>
+        <input type="date" id="sched-start-date" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <button type="submit" class="btn-primary" style="margin-top:24px;">+ CREATE SCHEDULE</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Adherence Calendar -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="section-title">DCA ADHERENCE CALENDAR</h2>
+      <select id="calendar-schedule-selector" class="form-control sm">
+        <option value="">Select schedule…</option>
+      </select>
+    </div>
+
+    <div class="calendar-nav">
+      <button class="btn-secondary" id="cal-prev">← PREV</button>
+      <span class="calendar-month-label" id="cal-month-label">—</span>
+      <button class="btn-secondary" id="cal-next">NEXT →</button>
+    </div>
+
+    <div id="calendar-wrap" class="calendar-wrap">
+      <div class="empty-state">Select a DCA schedule to view calendar</div>
+    </div>
+
+    <!-- Calendar Stats -->
+    <div class="calendar-stats" id="calendar-stats" style="display:none;">
+      <div class="cal-stat"><span>Expected</span><span id="cal-expected">0</span></div>
+      <div class="cal-stat"><span>Completed</span><span class="green" id="cal-completed">0</span></div>
+      <div class="cal-stat"><span>Missed</span><span class="red" id="cal-missed">0</span></div>
+      <div class="cal-stat"><span>Adherence</span><span id="cal-adherence">0%</span></div>
+    </div>
+  </div>
+
+  <!-- Missed Purchases -->
+  <div class="card" id="missed-card">
+    <h2 class="section-title">MISSED PURCHASES</h2>
+    <div id="missed-list" class="missed-list">
+      <div class="empty-state">No missed purchases 🎉</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══ MODALS ════════════════════════════════════════════════════════════ -->
+
+<!-- Add Portfolio Modal -->
+<div class="modal-overlay" id="portfolio-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="portfolio-modal-title">ADD PORTFOLIO</h3>
+      <button class="modal-close" data-close="portfolio-modal">✕</button>
+    </div>
+    <form id="portfolio-form">
+      <input type="hidden" id="portfolio-id" />
+      <div class="form-group">
+        <label>Name</label>
+        <input type="text" id="portfolio-name" class="form-control" required placeholder="My Portfolio" />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" id="portfolio-desc" class="form-control" placeholder="Optional description" />
+      </div>
+      <div class="form-group">
+        <label>Color Tag</label>
+        <div class="color-picker-row">
+          <input type="color" id="portfolio-color" class="color-picker" value="#00ffff" />
+          <span id="portfolio-color-preview" class="color-preview" style="background:#00ffff;"></span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close="portfolio-modal">CANCEL</button>
+        <button type="submit" class="btn-primary">SAVE</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Transaction Modal -->
+<div class="modal-overlay" id="edit-txn-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>EDIT TRANSACTION</h3>
+      <button class="modal-close" data-close="edit-txn-modal">✕</button>
+    </div>
+    <form id="edit-txn-form">
+      <input type="hidden" id="edit-txn-id" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Coin</label>
+          <select id="edit-txn-coin" class="form-control">
+            <option>BTC</option><option>ETH</option><option>XRP</option>
+            <option>SOL</option><option>ADA</option><option>ALGO</option>
+            <option>FLR</option><option>AAVE</option><option>UNI</option>
+            <option>LINK</option><option>XLM</option><option>ONDO</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount (coins)</label>
+          <input type="number" id="edit-txn-amount" class="form-control" step="any" />
+        </div>
+        <div class="form-group">
+          <label>Price at Purchase ($)</label>
+          <input type="number" id="edit-txn-price" class="form-control" step="any" />
+        </div>
+        <div class="form-group">
+          <label>Total Cost ($)</label>
+          <input type="number" id="edit-txn-cost" class="form-control" step="any" />
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="edit-txn-date" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <input type="text" id="edit-txn-notes" class="form-control" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close="edit-txn-modal">CANCEL</button>
+        <button type="submit" class="btn-primary">SAVE CHANGES</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Schedule Modal -->
+<div class="modal-overlay" id="edit-sched-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>EDIT DCA SCHEDULE</h3>
+      <button class="modal-close" data-close="edit-sched-modal">✕</button>
+    </div>
+    <form id="edit-sched-form">
+      <input type="hidden" id="edit-sched-id" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Amount per Purchase ($)</label>
+          <input type="number" id="edit-sched-amount" class="form-control" step="any" />
+        </div>
+        <div class="form-group">
+          <label>Frequency</label>
+          <select id="edit-sched-frequency" class="form-control">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="biweekly">Biweekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close="edit-sched-modal">CANCEL</button>
+        <button type="submit" class="btn-primary">SAVE CHANGES</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal confirm-modal">
+    <div class="modal-header">
+      <h3>CONFIRM ACTION</h3>
+    </div>
+    <p id="confirm-message">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="confirm-cancel">CANCEL</button>
+      <button class="btn-danger" id="confirm-ok">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST CONTAINER ═══════════════════════════════════════════════════ -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- App JS -->
+<script src="/static/js/app.js"></script>
+</body>
+</html>
