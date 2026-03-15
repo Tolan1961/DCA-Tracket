@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { format, eachDayOfInterval, subMonths, startOfWeek, getDay } from 'date-fns';
 import { formatUSD, formatDate } from '../../utils/formatters';
 import { getCoinColor } from '../../data/mockData';
@@ -66,7 +66,7 @@ export default function CalendarHeatmap({ calendarData, schedules }) {
     return labels;
   }, [weeks]);
 
-  const [tooltip, setTooltip] = useMemo(() => [null, () => {}], []);
+  const [tooltip, setTooltip] = useState(null);
 
   return (
     <div className="rounded-xl p-6" style={{ background: '#111827', border: '1px solid #1f2937' }}>
@@ -109,15 +109,14 @@ export default function CalendarHeatmap({ calendarData, schedules }) {
                   return (
                     <div
                       key={dIdx}
-                      className="w-3 h-3 rounded-sm cursor-pointer group relative"
+                      className="w-3 h-3 rounded-sm cursor-pointer"
                       style={{
                         background: intensity > 0 ? INTENSITY_COLORS[intensity] : '#1f2937',
                         border: isToday ? '1px solid #10b981' : 'none',
                       }}
-                      title={entry
-                        ? `${formatDate(dateStr)}\nTotal: ${formatUSD(entry.total)}\n${entry.coins.map(c => `${c.symbol}: ${formatUSD(c.amount)}`).join(', ')}`
-                        : formatDate(dateStr)
-                      }
+                      onMouseEnter={e => setTooltip({ dateStr, entry, x: e.clientX, y: e.clientY })}
+                      onMouseMove={e => setTooltip(prev => prev ? { ...prev, x: e.clientX, y: e.clientY } : null)}
+                      onMouseLeave={() => setTooltip(null)}
                     />
                   );
                 })}
@@ -148,14 +147,11 @@ export default function CalendarHeatmap({ calendarData, schedules }) {
       {/* Streak info */}
       <div className="mt-4 pt-4 border-t grid grid-cols-2 md:grid-cols-4 gap-3" style={{ borderColor: '#1f2937' }}>
         {schedules.map(s => {
-          const purchaseDates = s.purchases.map(p => p.date);
-          const recentDates = purchaseDates.slice(-10);
-          // Simple streak: consecutive recent purchases within expected intervals
-          const streak = purchaseDates.length;
+          const streak = s.purchases.length;
           return (
             <div key={s.symbol} className="rounded-lg p-3" style={{ background: '#1a2235' }}>
               <div className="flex items-center gap-1.5 mb-1">
-                <span className="w-2 h-2 rounded-full" style={{ background: getCoinColor(s.symbol, schedules.map(x => x.symbol)) }} />
+                <span className="w-2 h-2 rounded-full" style={{ background: getCoinColor(s.symbol, allSymbols) }} />
                 <span className="text-xs text-gray-400">{s.coin}</span>
               </div>
               <div className="text-lg font-bold text-white">{streak}</div>
@@ -164,6 +160,40 @@ export default function CalendarHeatmap({ calendarData, schedules }) {
           );
         })}
       </div>
+
+      {/* Floating tooltip */}
+      {tooltip && (
+        <div
+          className="fixed z-50 pointer-events-none rounded-lg p-3 text-xs shadow-xl"
+          style={{
+            left: tooltip.x + 14,
+            top: tooltip.y - 10,
+            background: '#1f2937',
+            border: '1px solid #374151',
+            minWidth: 160,
+            transform: tooltip.x > window.innerWidth - 200 ? 'translateX(-110%)' : 'none',
+          }}
+        >
+          <div className="font-semibold text-gray-200 mb-1.5">{formatDate(tooltip.dateStr)}</div>
+          {tooltip.entry ? (
+            <>
+              {tooltip.entry.coins.map(c => (
+                <div key={c.symbol} className="flex items-center gap-1.5 mb-1">
+                  <span className="w-2 h-2 rounded-full" style={{ background: getCoinColor(c.symbol, allSymbols) }} />
+                  <span className="text-gray-400">{c.symbol}</span>
+                  <span className="ml-auto text-white">{formatUSD(c.amount)}</span>
+                </div>
+              ))}
+              <div className="border-t border-gray-700 pt-1 mt-1 flex justify-between">
+                <span className="text-gray-500">Total</span>
+                <span className="text-white font-semibold">{formatUSD(tooltip.entry.total)}</span>
+              </div>
+            </>
+          ) : (
+            <div className="text-gray-500">No purchases</div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

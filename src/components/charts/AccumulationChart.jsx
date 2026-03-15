@@ -4,7 +4,7 @@ import {
   ResponsiveContainer, Dot,
 } from 'recharts';
 import { getCoinColor } from '../../data/mockData';
-import { formatShortDate } from '../../utils/formatters';
+import { formatShortDate, formatUSD } from '../../utils/formatters';
 import { subMonths, subYears, isAfter, parseISO } from 'date-fns';
 
 const RANGES = ['1M', '3M', '6M', '1Y', 'All'];
@@ -23,21 +23,34 @@ function filterByRange(data, range) {
 function CustomTooltip({ active, payload, label, schedules }) {
   if (!active || !payload || !payload.length) return null;
   return (
-    <div className="rounded-lg p-3 shadow-xl text-xs" style={{ background: '#1f2937', border: '1px solid #374151', minWidth: 180 }}>
+    <div className="rounded-lg p-3 shadow-xl text-xs" style={{ background: '#1f2937', border: '1px solid #374151', minWidth: 200 }}>
       <div className="font-semibold text-gray-300 mb-2">{formatShortDate(label)}</div>
       {payload.map(entry => {
         const symbol = entry.dataKey.replace('_qty', '');
         const schedule = schedules.find(s => s.symbol === symbol);
-        const invested = entry.payload[`${symbol}_invested`];
-        const qty = entry.value;
+        const invested = entry.payload[`${symbol}_invested`] || 0;
+        const qty = entry.value || 0;
         const avgPrice = qty > 0 ? invested / qty : 0;
+        const decimals = ['BTC', 'ETH'].includes(symbol) ? 6 : 2;
         return (
-          <div key={entry.dataKey} className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full inline-block" style={{ background: entry.color }} />
-            <span className="text-gray-300 font-medium">{schedule?.coin}</span>
-            <span className="ml-auto text-white font-semibold">
-              {qty.toFixed(['BTC', 'ETH'].includes(symbol) ? 6 : 2)} {symbol}
-            </span>
+          <div key={entry.dataKey} className="mb-2 last:mb-0">
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="w-2 h-2 rounded-full inline-block flex-shrink-0" style={{ background: entry.color }} />
+              <span className="text-gray-300 font-medium">{schedule?.coin}</span>
+              <span className="ml-auto text-white font-semibold">
+                {qty.toFixed(decimals)} {symbol}
+              </span>
+            </div>
+            <div className="pl-4 space-y-0.5">
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-500">Invested</span>
+                <span className="text-gray-300">{formatUSD(invested)}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-gray-500">Avg Price</span>
+                <span className="text-gray-300">{formatUSD(avgPrice)}</span>
+              </div>
+            </div>
           </div>
         );
       })}

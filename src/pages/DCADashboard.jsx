@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { LayoutDashboard, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, RefreshCw, PlusCircle } from 'lucide-react';
 import {
   SCHEDULES_WITH_PURCHASES,
   buildTimelineData,
@@ -50,6 +50,25 @@ export default function DCADashboard() {
 
       {/* Main content */}
       <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {schedules.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-32 text-center">
+            <div className="p-5 rounded-2xl mb-5" style={{ background: '#6366f122', border: '1px solid #6366f133' }}>
+              <PlusCircle size={40} style={{ color: '#818cf8' }} />
+            </div>
+            <h2 className="text-2xl font-bold text-white mb-2">No DCA Schedules Yet</h2>
+            <p className="text-gray-500 max-w-sm mb-6">
+              Create your first DCA schedule to start tracking your dollar cost averaging strategy.
+            </p>
+            <button
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white transition-all"
+              style={{ background: '#6366f1' }}
+            >
+              <PlusCircle size={16} />
+              Create your first DCA schedule!
+            </button>
+          </div>
+        ) : (
+          <>
         {/* 1. Overview cards */}
         <OverviewCards schedules={schedules} />
 
@@ -88,6 +107,8 @@ export default function DCADashboard() {
         <div className="text-center text-xs text-gray-600 pb-6">
           DCA Tracker · Built with React & Recharts · Data is simulated for demonstration
         </div>
+          </>
+        )}
       </main>
     </div>
   );
