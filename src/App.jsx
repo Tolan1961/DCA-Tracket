@@ -1,7 +1,7 @@
-import DCADashboard from './pages/DCADashboard';
+import VeganFoodTracker from './pages/VeganFoodTracker';
 
 function App() {
-  return <DCADashboard />;
+  return <VeganFoodTracker />;
 }
 
 export default App;
