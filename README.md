@@ -1,3 +1,30 @@
+# DCA Tracker
+
+A dollar cost averaging dashboard. It shows demo data until you load your own history from Ledger Live.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Then open the address it prints (usually http://localhost:5173).
+
+## Connect your Ledger (read-only)
+
+1. Open Ledger Live and go to **Settings → Accounts → Export operation history**.
+2. Pick your accounts and save the CSV file.
+3. In the dashboard, click **Import Ledger Live CSV** and choose that file.
+
+The file is read in your browser and never uploaded. Only dates, coins, amounts and dollar values are kept (your xpub and transaction IDs are dropped). Each incoming transaction counts as a purchase at that day's price, and today's value comes from the export. Outgoing transactions are counted and reported but not treated as purchases.
+
+You never need your device, seed phrase or private keys for this. Never type your recovery phrase into any website or app.
+
+Want to try it first? Use `samples/ledger-live-sample.csv`.
+
+---
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

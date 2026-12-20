@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
-import { LayoutDashboard, RefreshCw } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { LayoutDashboard } from 'lucide-react';
 import {
   SCHEDULES_WITH_PURCHASES,
   buildTimelineData,
   buildCalendarData,
 } from '../data/mockData';
+import { loadLedgerImport } from '../data/ledgerImport';
+import LedgerImport from '../components/dashboard/LedgerImport';
 import OverviewCards from '../components/dashboard/OverviewCards';
 import AccumulationChart from '../components/charts/AccumulationChart';
 import ValueChart from '../components/charts/ValueChart';
@@ -15,11 +17,12 @@ import ComparisonTable from '../components/dashboard/ComparisonTable';
 import StatsSummary from '../components/dashboard/StatsSummary';
 
 export default function DCADashboard() {
-  const schedules = SCHEDULES_WITH_PURCHASES;
+  const [ledgerData, setLedgerData] = useState(() => loadLedgerImport());
+  const schedules = ledgerData?.schedules ?? SCHEDULES_WITH_PURCHASES;
   const allSymbols = schedules.map(s => s.symbol);
 
-  const timelineData = useMemo(() => buildTimelineData(schedules), []);
-  const calendarData = useMemo(() => buildCalendarData(schedules), []);
+  const timelineData = useMemo(() => buildTimelineData(schedules), [schedules]);
+  const calendarData = useMemo(() => buildCalendarData(schedules), [schedules]);
 
   return (
     <div className="min-h-screen" style={{ background: '#0a0e1a' }}>
@@ -34,22 +37,18 @@ export default function DCADashboard() {
             <p className="text-xs text-gray-500 leading-tight">Dollar Cost Averaging Dashboard</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-xs text-gray-500 hidden sm:block">
-            Last updated: {new Date().toLocaleString()}
-          </div>
-          <button
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-            style={{ background: '#1f2937', color: '#9ca3af', border: '1px solid #374151' }}
-          >
-            <RefreshCw size={12} />
-            Refresh
-          </button>
+        <div className="text-xs text-gray-500 hidden sm:block">
+          {ledgerData
+            ? `Ledger data imported ${new Date(ledgerData.summary.importedAt).toLocaleString()}`
+            : 'Showing demo data'}
         </div>
       </header>
 
       {/* Main content */}
       <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* 0. Ledger import */}
+        <LedgerImport ledgerData={ledgerData} onChange={setLedgerData} />
+
         {/* 1. Overview cards */}
         <OverviewCards schedules={schedules} />
 
@@ -86,7 +85,8 @@ export default function DCADashboard() {
 
         {/* Footer */}
         <div className="text-center text-xs text-gray-600 pb-6">
-          DCA Tracker · Built with React & Recharts · Data is simulated for demonstration
+          DCA Tracker · Built with React & Recharts ·{' '}
+          {ledgerData ? 'Data from your Ledger Live export, kept only in this browser' : 'Data is simulated for demonstration'}
         </div>
       </main>
     </div>
