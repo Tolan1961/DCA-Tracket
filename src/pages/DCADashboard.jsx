@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { LayoutDashboard, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import AppHeader from '../components/layout/AppHeader';
 import {
   SCHEDULES_WITH_PURCHASES,
   buildTimelineData,
@@ -24,29 +25,18 @@ export default function DCADashboard() {
   return (
     <div className="min-h-screen" style={{ background: '#0a0e1a' }}>
       {/* Nav */}
-      <header className="sticky top-0 z-50 px-6 py-4 flex items-center justify-between" style={{ background: '#0a0e1a', borderBottom: '1px solid #1f2937' }}>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl" style={{ background: '#6366f122', border: '1px solid #6366f144' }}>
-            <LayoutDashboard size={20} style={{ color: '#818cf8' }} />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-white leading-tight">DCA Tracker</h1>
-            <p className="text-xs text-gray-500 leading-tight">Dollar Cost Averaging Dashboard</p>
-          </div>
+      <AppHeader>
+        <div className="text-xs text-gray-500 hidden sm:block">
+          Last updated: {new Date().toLocaleString()}
         </div>
-        <div className="flex items-center gap-3">
-          <div className="text-xs text-gray-500 hidden sm:block">
-            Last updated: {new Date().toLocaleString()}
-          </div>
-          <button
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-            style={{ background: '#1f2937', color: '#9ca3af', border: '1px solid #374151' }}
-          >
-            <RefreshCw size={12} />
-            Refresh
-          </button>
-        </div>
-      </header>
+        <button
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+          style={{ background: '#1f2937', color: '#9ca3af', border: '1px solid #374151' }}
+        >
+          <RefreshCw size={12} />
+          Refresh
+        </button>
+      </AppHeader>
 
       {/* Main content */}
       <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
