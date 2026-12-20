@@ -60,6 +60,29 @@ export function getPriceOnDate(symbol, dateStr) {
   return sorted[sorted.length - 1]?.price || 100;
 }
 
+// Price lookup for a schedule that carries its own prices (e.g. a Ledger import).
+// Linear interpolation between known points; clamps at both ends.
+export function priceFromHistory(history, dateStr) {
+  if (!history || history.length === 0) return 0;
+  const sorted = history.slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (dateStr <= sorted[0].date) return sorted[0].price;
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const a = sorted[i], b = sorted[i + 1];
+    if (a.date <= dateStr && b.date >= dateStr) {
+      const span = new Date(b.date) - new Date(a.date);
+      const t = span > 0 ? (new Date(dateStr) - new Date(a.date)) / span : 0;
+      return a.price + (b.price - a.price) * t;
+    }
+  }
+  return sorted[sorted.length - 1].price;
+}
+
+function schedulePriceOnDate(schedule, dateStr) {
+  return schedule.priceHistory
+    ? priceFromHistory(schedule.priceHistory, dateStr)
+    : getPriceOnDate(schedule.symbol, dateStr);
+}
+
 export function getCurrentPrice(symbol) {
   const prices = PRICE_DATA[symbol];
   if (!prices || prices.length === 0) return 100;
@@ -148,7 +171,7 @@ export function computeScheduleStats(schedule) {
   const totalQuantity = purchases.reduce((s, p) => s + p.quantity, 0);
   const totalFees = purchases.reduce((s, p) => s + p.fees, 0);
   const avgPrice = totalInvested / totalQuantity;
-  const currentPrice = getCurrentPrice(symbol);
+  const currentPrice = schedule.currentPrice ?? getCurrentPrice(symbol);
   const currentValue = totalQuantity * currentPrice;
   const pnl = currentValue - totalInvested;
   const pnlPct = (pnl / totalInvested) * 100;
@@ -188,7 +211,7 @@ export function buildTimelineData(schedules) {
     schedules.forEach(s => {
       point[`${s.symbol}_qty`] = parseFloat(cumQty[s.symbol].toFixed(8));
       point[`${s.symbol}_invested`] = parseFloat(cumInvested[s.symbol].toFixed(2));
-      const currentPrice = getPriceOnDate(s.symbol, date);
+      const currentPrice = schedulePriceOnDate(s, date);
       point[`${s.symbol}_value`] = parseFloat((cumQty[s.symbol] * currentPrice).toFixed(2));
     });
     return point;
